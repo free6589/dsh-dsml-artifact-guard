@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.3.0] - 2026-12-06
+
+### Added
+- **Naked reasoning salvage (`salvageNakedReasoning`, default on)**: some OpenAI-compatible gateways never emit a reasoning field and flatten a reasoning model's chain of thought straight into `delta.content`, so whole English narration blocks ("Let me check…", "Wait —", "So the profile already…") render as the visible answer. The new `lib/naked-reasoning.js` stage classifies answer-channel blocks and moves the narration into a reasoning block. Narrowed on purpose: it arms only when the latest real user turn is Chinese, ignores blocks carrying markdown structure, code fences, inline code or JSON, and treats a mostly-Chinese block as an answer. It never rewrites blocks whose stream already produced a reasoning delta.
+- **Settings card toggle** for the new behavior with a bilingual label and hint.
+
+### Changed
+- **Telemetry**: salvaged naked spans are reported as `type: 'naked-reasoning'` (one event per block, not per delta).
+
+### Fixed (local build notes)
+- **Index safety**: the salvage reuses the upstream block index instead of synthesizing negative ones. DSH's `AssistantStreamAccumulator` rejects negative indices, so the tag-based path's negative synthetic indices would throw on any rewritten stream.
+- **Tag salvage indices** (`salvageReasoningChannel`): synthetic blocks created when splitting `<thinking>…</thinking>answer` now allocate non-negative indices above every index seen so far instead of counting down from -1, so a rewritten stream no longer throws `reasoning-delta index must be a non-negative safe integer` at persistence and cannot collide with later upstream blocks. Regression tests push the output through the real `AssistantStreamAccumulator`.
+- **No double close**: a rewritten block's remaining deltas are streamed into the reasoning channel and its block-end is emitted exactly once.
+- **Audit mode**: `mode: audit` reports the span without touching the stream, like the other stages.
+
 ## [0.2.22] - 2026-11-28
 
 ### Fixed
